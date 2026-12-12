@@ -1,2 +1,10 @@
-# codealpha_tasks
-A responsive and interactive image gallery built using HTML, CSS, and JavaScript, featuring category filters, lightbox previews, and image navigation.
+# Image Gallery
+
+A responsive gallery built with HTML, CSS and JavaScript.
+
+## Features
+- CSS Grid layout for all screen sizes
+- Lightbox with next/previous buttons, arrow keys, swipe and Esc to close
+- Hover effects and smooth transitions
+- Category filters
+
