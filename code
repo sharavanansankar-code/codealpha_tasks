@@ -1,0 +1,110 @@
+style.css
+
+:root { --wall: #e6eaee; --ink: #17212b; --accent: #2447b3; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --wall: #151b22; --ink: #e8edf2; --accent: #8ea8ff; } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Avenir Next", "Segoe UI", sans-serif; background: var(--wall); color: var(--ink); padding: clamp(16px, 4vw, 48px); }
+header, main { max-width: 1100px; margin: auto; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 24px; }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+button:focus-visible { outline: 3px solid var(--accent); }
+nav button { padding: 8px 14px; border-bottom: 3px solid transparent; transition: border-color .3s; }
+nav button[aria-pressed="true"] { border-color: var(--accent); }
+
+#gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.tile { position: relative; overflow: hidden; aspect-ratio: 4 / 3; animation: appear .4s; }
+.tile[hidden] { display: none; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.tile span { position: absolute; inset: auto 0 0; padding: 10px; background: #000a; color: #fff; text-align: left; transform: translateY(100%); transition: transform .3s; }
+.tile:hover img, .tile:focus-visible img { transform: scale(1.08); }
+.tile:hover span, .tile:focus-visible span { transform: none; }
+@media (hover: none) { .tile span { transform: none; } }
+@keyframes appear { from { opacity: 0; transform: scale(.95); } }
+
+dialog[open] { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; background: #0b0f14f2; color: #fff; animation: appear .3s; }
+figure { text-align: center; min-width: 0; }
+figure img { max-width: 100%; max-height: 78vh; }
+figcaption { margin-top: 12px; }
+#prev, #next, #close { font-size: 2.5rem; padding: 12px; }
+#close { position: absolute; top: 8px; right: 12px; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+script.js (code)
+
+// Placeholder artwork so the project works offline.
+function art(category, a, b) {
+  const shapes = {
+    nature: `<circle cx="290" cy="80" r="35" fill="#fff8"/><path d="M0 300L130 110 230 240 300 160 400 300Z" fill="${b}"/>`,
+    city: `<path d="M20 300V130H90V300M110 300V60H180V300M200 300V170H270V300M290 300V100H370V300" fill="${b}"/>`,
+    abstract: `<circle cx="150" cy="150" r="100" fill="${b}"/><path d="M190 60L350 250H110Z" fill="#fff6"/>`
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="1200" height="900"><rect width="400" height="300" fill="${a}"/>${shapes[category]}</svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+// To use your own photos, set src to a path such as "images/lake.jpg".
+const images = [
+  { title: "Green Valley", category: "nature", src: art("nature", "#9fd3c7", "#2f6b4f") },
+  { title: "Downtown", category: "city", src: art("city", "#f4b6a0", "#3b3f63") },
+  { title: "Orbit", category: "abstract", src: art("abstract", "#3a2d7d", "#e8577a") },
+  { title: "Dusk Peaks", category: "nature", src: art("nature", "#f29e6d", "#5a3d5c") },
+  { title: "Night Skyline", category: "city", src: art("city", "#14213d", "#fca311") },
+  { title: "Balance", category: "abstract", src: art("abstract", "#f2c14e", "#247ba0") },
+  { title: "Blue Ridge", category: "nature", src: art("nature", "#cfe4f7", "#335c81") },
+  { title: "Harbour Towers", category: "city", src: art("city", "#8ecae6", "#023047") },
+  { title: "Signal", category: "abstract", src: art("abstract", "#0f766e", "#fde68a") }
+];
+
+const $ = id => document.getElementById(id);
+const lightbox = $("lightbox");
+let visible = images;
+let current = 0;
+
+const tiles = images.map(image => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  tile.innerHTML = `<img src="${image.src}" alt="${image.title}" loading="lazy"><span>${image.title}</span>`;
+  tile.addEventListener("click", () => {
+    show(visible.indexOf(image));
+    lightbox.showModal();
+  });
+  $("gallery").appendChild(tile);
+  return tile;
+});
+
+function show(index) {
+  current = (index + visible.length) % visible.length; // wraps around
+  const image = visible[current];
+  $("large").src = image.src;
+  $("large").alt = image.title;
+  $("caption").textContent = `${image.title} (${current + 1} of ${visible.length})`;
+}
+
+$("filters").addEventListener("click", e => {
+  const filter = e.target.dataset.filter;
+  if (!filter) return;
+  document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", b === e.target));
+  const matches = image => filter === "all" || image.category === filter;
+  visible = images.filter(matches);
+  images.forEach((image, i) => tiles[i].hidden = !matches(image));
+});
+
+$("prev").addEventListener("click", () => show(current - 1));
+$("next").addEventListener("click", () => show(current + 1));
+$("close").addEventListener("click", () => lightbox.close());
+document.addEventListener("keydown", e => {
+  if (!lightbox.open) return;
+  if (e.key === "ArrowLeft") show(current - 1);
+  if (e.key === "ArrowRight") show(current + 1);
+});
+
+// Swipe on touch screens
+let startX = 0;
+lightbox.addEventListener("touchstart", e => startX = e.touches[0].clientX, { passive: true });
+lightbox.addEventListener("touchend", e => {
+  const moved = e.changedTouches[0].clientX - startX;
+  if (Math.abs(moved) > 50) show(current + (moved < 0 ? 1 : -1));
+});
